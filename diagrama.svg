@@ -1,0 +1,21 @@
+<svg width="200" height="100" xmlns="http://www.w3.org/2000/svg">
+  <!-- Rectángulo -->
+  <rect x="10" y="10" width="80" height="50" fill="lightblue" stroke="black"/>
+  
+  <!-- Texto -->
+  <text x="20" y="40" font-size="14" fill="black">Servidor</text>
+  
+  <!-- Flecha -->
+  <line x1="90" y1="35" x2="180" y2="35" stroke="black" marker-end="url(#arrow)"/>
+  
+  <!-- Definición de marcador (flecha) -->
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="10" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="black"/>
+    </marker>
+  </defs>
+  
+  <!-- Segundo rectángulo -->
+  <rect x="180" y="10" width="80" height="50" fill="lightgreen" stroke="black"/>
+  <text x="190" y="40" font-size="14" fill="black">Cliente</text>
+</svg>
