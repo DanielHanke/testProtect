@@ -1,0 +1,84 @@
+name: Contador de Tiempo para Issues
+
+on:
+  issues:
+    types: [labeled, closed]
+
+jobs:
+  track-time:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Procesar tiempos del Issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const action = context.payload.action;
+            const labelName = context.payload.label ? context.payload.label.name : '';
+
+            // 1. CUANDO SE AGREGA LA ETIQUETA "In Progress"
+            if (action === 'labeled' && labelName === 'In Progress') {
+              const startTime = new Date().toISOString();
+              
+              // Guardamos la fecha de inicio en un comentario oculto en formato HTML para que el usuario no lo note a simple vista
+              const secretComment = `<!-- timer_start_date: ${startTime} --> ⏱️ Contador iniciado para control interno de métricas.`;
+              
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                body: secretComment
+              });
+              return;
+            }
+
+            // 2. CUANDO EL ISSUE SE CIERRA
+            if (action === 'closed') {
+              // Obtenemos todos los comentarios del issue para buscar nuestra marca de tiempo oculta
+              const comments = await github.rest.issues.listComments({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+              });
+
+              // Buscamos el comentario que tiene la fecha de inicio oculta
+              const startComment = comments.data.find(c => c.body.includes('timer_start_date:'));
+
+              if (!startComment) {
+                console.log("No se encontró una fecha de inicio en progreso para este issue.");
+                return;
+              }
+
+              // Extraemos la fecha usando una expresión regular
+              const match = startComment.body.match(/timer_start_date:\s*([^\s\s]+)/);
+              if (!match) return;
+
+              const startTime = new Date(match[1]);
+              const endTime = new Date(issue.closed_at);
+              
+              // Cálculo de la diferencia
+              const diffMs = endTime - startTime;
+              const diffMins = Math.floor(diffMs / (1000 * 60));
+              const diffHours = (diffMs / (1000 * 60 * 60)).toFixed(1);
+              const diffDays = (diffMs / (1000 * 60 * 60 * 24)).toFixed(1);
+
+              // Formateamos el mensaje final dependiendo de cuánto tardó
+              let timeString = "";
+              if (diffMins < 60) {
+                timeString = `**${diffMins} minutos**`;
+              } else if (diffHours < 24) {
+                timeString = `**${diffHours} horas**`;
+              } else {
+                timeString = `**${diffDays} días** (${diffHours} horas totales)`;
+              }
+
+              // Publicamos el comentario final con el resultado del Cycle Time
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                body: `🏁 **Métrica de Resolución:** Este issue se completó en ${timeString} desde que pasó a estar en progreso.`
+              });
+            }
